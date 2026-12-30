@@ -78,6 +78,35 @@
   .tabela tfoot td {
     @apply bg-evaldo-amarelo-claro px-3 py-2 font-bold text-evaldo-azul-escuro whitespace-nowrap;
   }
+  /* Rolagem própria, com cabeçalho, primeira coluna e total fixos */
+  .tabela-rolavel {
+    @apply overflow-auto rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-evaldo-azul;
+    max-height: max(320px, 75vh);
+    scrollbar-color: var(--evaldo-azul) var(--evaldo-azul-claro);
+  }
+  .tabela-rolavel .tabela {
+    @apply border-separate border-spacing-0;
+  }
+  .tabela-rolavel thead th {
+    @apply sticky top-0 z-20;
+  }
+  .tabela-rolavel tfoot td {
+    @apply sticky bottom-0 z-20 border-t-2 border-evaldo-amarelo;
+  }
+  .tabela-rolavel tr > :first-child {
+    @apply sticky left-0 z-10 min-w-[9rem] max-w-[9rem] whitespace-normal border-r border-r-gray-200 sm:min-w-[16rem] sm:max-w-xs;
+  }
+  .tabela-rolavel tbody tr > :first-child {
+    @apply bg-white;
+  }
+  /* Opaco: o conteúdo passa por baixo da coluna fixa */
+  .tabela-rolavel tbody tr:nth-child(even) > :first-child {
+    background-color: #f5f6fd;
+  }
+  .tabela-rolavel thead tr > :first-child,
+  .tabela-rolavel tfoot tr > :first-child {
+    @apply z-30;
+  }
   .num {
     @apply text-right tabular-nums;
   }
