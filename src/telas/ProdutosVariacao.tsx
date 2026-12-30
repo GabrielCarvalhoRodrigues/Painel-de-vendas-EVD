@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Seta, Titulo } from '../componentes/Comuns';
 import { Th, useOrdenacao } from '../componentes/Ordenacao';
 import { AvisosProdutos, ComProdutos, DiferencaMedida, FiltrosProdutos, formatarMedida, LinkProduto } from '../componentes/ProdutosComuns';
+import { TabelaRolavel } from '../componentes/TabelaRolavel';
 import { useProdutos } from '../estado/ProdutosContext';
 import { medidaDe, type ProdutoAnalise } from '../regras/produtos';
 import { exportarExcel } from '../utils/exportar';
@@ -152,7 +153,7 @@ function Conteudo() {
       {ordenada.length === 0 ? (
         <p className="card px-4 py-8 text-center text-sm text-gray-500">Nenhum produto com esse filtro.</p>
       ) : (
-        <div className="card overflow-x-auto p-2">
+        <TabelaRolavel>
           <table className="tabela">
             <thead>
               <tr>
@@ -220,7 +221,7 @@ function Conteudo() {
               </tr>
             </tfoot>
           </table>
-        </div>
+        </TabelaRolavel>
       )}
     </div>
   );
