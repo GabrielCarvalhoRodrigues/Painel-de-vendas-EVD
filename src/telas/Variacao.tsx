@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Diferenca, LinkCliente, SeloBalcao, SemDados, Seta, Titulo, Valor } from '../componentes/Comuns';
 import { AvisosMes, Filtros } from '../componentes/Filtros';
 import { Th, useOrdenacao } from '../componentes/Ordenacao';
+import { TabelaRolavel } from '../componentes/TabelaRolavel';
 import { usePainel } from '../estado/PainelContext';
 import type { ClienteAnalise } from '../regras/analise';
 import { reais } from '../utils/formato';
@@ -26,6 +27,18 @@ const VALORES = {
 
 type Direcao = 'todos' | 'caiu' | 'subiu';
 
+function CardTotal({ titulo, valor, detalhe }: { titulo: string; valor: number; detalhe: string }) {
+  return (
+    <div className="card-indicador px-4 py-3">
+      <div className="rotulo">{titulo}</div>
+      <div className="text-xl font-extrabold tabular-nums">
+        <Diferenca valor={valor} />
+      </div>
+      <div className="mt-1 text-xs text-gray-500">{detalhe}</div>
+    </div>
+  );
+}
+
 export function Variacao() {
   const { analise, carregando } = usePainel();
   const [direcao, setDirecao] = useState<Direcao>('todos');
@@ -46,17 +59,20 @@ export function Variacao() {
       });
   }, [analise]);
 
-  const filtradas = useMemo(() => {
+  // Busca e % valem também para os cards de total; a direção (caiu/subiu) só filtra a tabela.
+  const semDirecao = useMemo(() => {
     const limite = Number(minPct.replace(',', '.')) / 100;
     const termo = busca.trim().toLowerCase();
     return linhas.filter((l) => {
-      if (direcao === 'caiu' && !(l.dif != null && l.dif < 0)) return false;
-      if (direcao === 'subiu' && !(l.dif != null && l.dif > 0)) return false;
       if (limite > 0 && !(l.difPct != null && Math.abs(l.difPct) > limite)) return false;
       if (termo && !l.c.nome.toLowerCase().includes(termo) && !l.c.codigo.includes(termo)) return false;
       return true;
     });
-  }, [linhas, direcao, minPct, busca]);
+  }, [linhas, minPct, busca]);
+
+  const subiram = useMemo(() => semDirecao.filter((l) => l.dif != null && l.dif > 0), [semDirecao]);
+  const cairam = useMemo(() => semDirecao.filter((l) => l.dif != null && l.dif < 0), [semDirecao]);
+  const filtradas = direcao === 'subiu' ? subiram : direcao === 'caiu' ? cairam : semDirecao;
 
   const { ordenada, ordem, alternar } = useOrdenacao(filtradas, VALORES, { campo: 'ultimo', desc: true });
 
@@ -69,6 +85,8 @@ export function Variacao() {
   const totalMedia = filtradas.some((l) => l.media != null) ? filtradas.reduce((s, l) => s + (l.media ?? 0), 0) : null;
   const totalDif = totalMedia != null ? totalUltimo - totalMedia : null;
   const props = { ordem, alternar };
+  const somaDif = (ls: Linha[]) => ls.reduce((s, l) => s + (l.dif ?? 0), 0);
+  const temMedia = semDirecao.some((l) => l.media != null);
 
   return (
     <div>
@@ -120,10 +138,22 @@ export function Variacao() {
         </p>
       )}
 
+      {temMedia && (
+        <div className="mb-4 grid gap-3 sm:grid-cols-3">
+          <CardTotal titulo="Total de quem comprou mais" valor={somaDif(subiram)} detalhe={`${subiram.length} cliente(s) acima da média`} />
+          <CardTotal titulo="Total de quem comprou menos" valor={somaDif(cairam)} detalhe={`${cairam.length} cliente(s) abaixo da média`} />
+          <CardTotal
+            titulo="Resultado geral"
+            valor={somaDif(semDirecao)}
+            detalhe="Quem comprou mais e menos, somados"
+          />
+        </div>
+      )}
+
       {ordenada.length === 0 ? (
         <p className="card px-4 py-8 text-center text-sm text-gray-500">Nenhum cliente com esse filtro.</p>
       ) : (
-        <div className="card overflow-x-auto p-2">
+        <TabelaRolavel>
           <table className="tabela">
             <thead>
               <tr>
@@ -192,7 +222,7 @@ export function Variacao() {
               </tr>
             </tfoot>
           </table>
-        </div>
+        </TabelaRolavel>
       )}
     </div>
   );
