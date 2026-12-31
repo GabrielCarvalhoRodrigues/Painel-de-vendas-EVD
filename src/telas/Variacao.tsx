@@ -11,6 +11,7 @@ import { nomeMes, nomeMesCurto } from '../utils/meses';
 interface Linha {
   c: ClienteAnalise;
   valores: number[];
+  soma: number;
   ultimo: number;
   media: number | null;
   dif: number | null;
@@ -20,6 +21,7 @@ interface Linha {
 const VALORES = {
   nome: (l: Linha) => l.c.nome,
   ultimo: (l: Linha) => l.ultimo,
+  soma: (l: Linha) => l.soma,
   media: (l: Linha) => l.media,
   dif: (l: Linha) => l.dif,
   difPct: (l: Linha) => l.difPct,
@@ -42,6 +44,7 @@ function CardTotal({ titulo, valor, detalhe }: { titulo: string; valor: number; 
 export function Variacao() {
   const { analise, carregando } = usePainel();
   const [direcao, setDirecao] = useState<Direcao>('todos');
+  const [somaAtiva, setSomaAtiva] = useState(false);
   const [minPct, setMinPct] = useState('');
   const [busca, setBusca] = useState('');
 
@@ -55,7 +58,7 @@ export function Variacao() {
         const media = c.mediaAnteriores;
         const dif = media != null ? ultimo - media : null;
         const difPct = media != null && media > 0 ? (ultimo - media) / media : null;
-        return { c, valores, ultimo, media, dif, difPct };
+        return { c, valores, soma: valores.reduce((s, v) => s + v, 0), ultimo, media, dif, difPct };
       });
   }, [analise]);
 
@@ -76,11 +79,19 @@ export function Variacao() {
 
   const { ordenada, ordem, alternar } = useOrdenacao(filtradas, VALORES, { campo: 'ultimo', desc: true });
 
+  function mudarSoma(ativa: boolean) {
+    setSomaAtiva(ativa);
+    // Ordena pela soma ao entrar; ao sair, a coluna some e a ordem volta para o último mês.
+    if (ativa && ordem.campo !== 'soma') alternar('soma');
+    if (!ativa && ordem.campo === 'soma') alternar('ultimo');
+  }
+
   if (carregando) return null;
   if (!analise) return <SemDados />;
 
   const { meses, mesRef } = analise;
   const totais = meses.map((_, i) => filtradas.reduce((s, l) => s + l.valores[i], 0));
+  const totalSoma = totais.reduce((s, t) => s + t, 0);
   const totalUltimo = totais.at(-1) ?? 0;
   const totalMedia = filtradas.some((l) => l.media != null) ? filtradas.reduce((s, l) => s + (l.media ?? 0), 0) : null;
   const totalDif = totalMedia != null ? totalUltimo - totalMedia : null;
@@ -91,7 +102,7 @@ export function Variacao() {
   return (
     <div>
       <Titulo titulo="Comprou mais ou menos" subtitulo={`Valor de cada cliente mês a mês, até ${nomeMes(mesRef)}. Embaixo de cada valor, a diferença para o mês anterior.`}>
-        <Filtros />
+        <Filtros soma={{ ativa: somaAtiva, mudar: mudarSoma }} />
       </Titulo>
       <AvisosMes />
 
@@ -138,7 +149,19 @@ export function Variacao() {
         </p>
       )}
 
-      {temMedia && (
+      {somaAtiva && (
+        <div className="card-indicador mb-4 px-4 py-3">
+          <div className="rotulo">Soma de todos os meses</div>
+          <div className="text-2xl font-extrabold tabular-nums text-evaldo-azul-escuro">
+            <Valor valor={totalSoma} />
+          </div>
+          <div className="mt-1 text-xs text-gray-500">
+            {filtradas.length} cliente(s), de {nomeMesCurto(meses[0])} a {nomeMesCurto(mesRef)}
+          </div>
+        </div>
+      )}
+
+      {temMedia && !somaAtiva && (
         <div className="mb-4 grid gap-3 sm:grid-cols-3">
           <CardTotal titulo="Total de quem comprou mais" valor={somaDif(subiram)} detalhe={`${subiram.length} cliente(s) acima da média`} />
           <CardTotal titulo="Total de quem comprou menos" valor={somaDif(cairam)} detalhe={`${cairam.length} cliente(s) abaixo da média`} />
@@ -158,6 +181,7 @@ export function Variacao() {
             <thead>
               <tr>
                 <Th campo="nome" {...props}>Cliente</Th>
+                {somaAtiva && <Th campo="soma" num {...props}>Soma dos meses</Th>}
                 {meses.map((m) => (
                   <th key={m} className="text-right">
                     {nomeMesCurto(m)}
@@ -179,6 +203,11 @@ export function Variacao() {
                     </span>
                     <div className="text-xs text-gray-500">{l.c.codigo}</div>
                   </td>
+                  {somaAtiva && (
+                    <td className="num align-top font-bold">
+                      <Valor valor={l.soma} />
+                    </td>
+                  )}
                   {l.valores.map((v, i) => (
                     <td key={meses[i]} className="num align-top">
                       <div className={i === meses.length - 1 ? 'font-bold' : ''}>{v === 0 && !l.c.porMes.has(meses[i]) ? <span className="text-gray-400">—</span> : <Valor valor={v} />}</div>
@@ -202,6 +231,7 @@ export function Variacao() {
             <tfoot>
               <tr>
                 <td>Total da carteira ({filtradas.length})</td>
+                {somaAtiva && <td className="num align-top">{reais(totalSoma)}</td>}
                 {totais.map((t, i) => (
                   <td key={meses[i]} className="num align-top">
                     <div>{reais(t)}</div>

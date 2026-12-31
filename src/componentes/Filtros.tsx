@@ -2,8 +2,13 @@ import { TODOS, usePainel } from '../estado/PainelContext';
 import { nomeMes } from '../utils/meses';
 import { dataBR } from '../utils/formato';
 
-/** Filtros de vendedor e mês, usados no topo das telas. */
-export function Filtros({ semMes = false }: { semMes?: boolean }) {
+const SOMA = 'soma';
+
+/**
+ * Filtros de vendedor e mês, usados no topo das telas.
+ * Com `soma`, o filtro de mês ganha a opção "Todos os meses (soma)".
+ */
+export function Filtros({ semMes = false, soma }: { semMes?: boolean; soma?: { ativa: boolean; mudar: (ativa: boolean) => void } }) {
   const { vendedores, vendedorSel, setVendedorSel, meses, mesSel, setMesSel, parciais } = usePainel();
   return (
     <div className="flex flex-wrap gap-3">
@@ -21,7 +26,18 @@ export function Filtros({ semMes = false }: { semMes?: boolean }) {
       {!semMes && (
         <label className="min-w-[160px] flex-1 sm:flex-none">
           <span className="rotulo">Mês</span>
-          <select className="campo w-full capitalize" value={mesSel ?? ''} onChange={(e) => setMesSel(e.target.value)}>
+          <select
+            className="campo w-full capitalize"
+            value={soma?.ativa ? SOMA : (mesSel ?? '')}
+            onChange={(e) => {
+              const escolheuSoma = e.target.value === SOMA;
+              soma?.mudar(escolheuSoma);
+              // A soma vai até o último mês importado.
+              const mes = escolheuSoma ? meses.at(-1) : e.target.value;
+              if (mes) setMesSel(mes);
+            }}
+          >
+            {soma && <option value={SOMA}>Todos os meses (soma)</option>}
             {[...meses].reverse().map((m) => (
               <option key={m} value={m}>
                 {nomeMes(m)}

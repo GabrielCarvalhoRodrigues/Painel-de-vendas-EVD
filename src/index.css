@@ -84,6 +84,10 @@
     max-height: max(320px, 75vh);
     scrollbar-color: var(--evaldo-azul) var(--evaldo-azul-claro);
   }
+  .tabela-rolavel.arrastando,
+  .tabela-rolavel.arrastando * {
+    @apply cursor-grabbing select-none;
+  }
   .tabela-rolavel .tabela {
     @apply border-separate border-spacing-0;
   }
